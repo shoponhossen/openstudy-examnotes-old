@@ -116,16 +116,17 @@ object OutlineEngine {
                 ElementType.H3 -> {
                     h3 += 1
                     val visible = h1Expanded && h2Expanded
-                    currentHeadingDepth = 3
+                    val h3Indent = if (h2 == 0) 1 else 2
+                    currentHeadingDepth = h3Indent + 1
                     h3Expanded = block.isExpanded
                     result.add(
                         NumberedBlock(
                             block = block,
                             numberLabel = "$chapterIndex.$h1.$h2.$h3",
-                            indentDepth = 2,
+                            indentDepth = h3Indent,
                             isVisible = visible,
                             childCount = childCount,
-                            parentHeadingLevel = 2
+                            parentHeadingLevel = if (h2 == 0) 1 else 2
                         )
                     )
                 }
@@ -364,5 +365,175 @@ object OutlineEngine {
             sb.appendLine()
         }
         return sb.toString().trimEnd()
+    }
+
+    /**
+     * Strict hierarchy rules:
+     * - Chapter root (null): H1 only
+     * - H1: H2, H3, P, F
+     * - H2: H3, P, F
+     * - H3: P, F
+     * - P: F
+     * - F: none
+     */
+    fun allowedChildren(parentType: ElementType?): List<ElementType> = when (parentType) {
+        null -> listOf(ElementType.H1)
+        ElementType.H1 -> listOf(ElementType.H2, ElementType.H3, ElementType.P, ElementType.F)
+        ElementType.H2 -> listOf(ElementType.H3, ElementType.P, ElementType.F)
+        ElementType.H3 -> listOf(ElementType.P, ElementType.F)
+        ElementType.P -> listOf(ElementType.F)
+        ElementType.F -> emptyList()
+    }
+
+    fun sanitizeHierarchy(blocks: List<NoteBlock>): List<NoteBlock> {
+        return blocks.dropWhile { it.type != ElementType.H1 }
+    }
+
+    fun canMoveBlock(
+        blocks: List<NoteBlock>,
+        blockId: String,
+        direction: Int
+    ): Boolean = moveBlock(blocks, blockId, direction) != blocks
+
+    fun moveBlock(
+        blocks: List<NoteBlock>,
+        blockId: String,
+        direction: Int
+    ): List<NoteBlock> {
+        if (direction == 0 || blocks.size < 2) return blocks
+        val idx = blocks.indexOfFirst { it.id == blockId }
+        if (idx < 0) return blocks
+        val target = blocks[idx]
+
+        return if (target.type.isHeading) {
+            moveHeadingSection(blocks, idx, target.type.headingLevel, direction)
+        } else {
+            moveLeafBlock(blocks, idx, direction)
+        }
+    }
+
+    private fun moveHeadingSection(
+        blocks: List<NoteBlock>,
+        idx: Int,
+        level: Int,
+        direction: Int
+    ): List<NoteBlock> {
+        var sectionEnd = idx
+        while (sectionEnd + 1 < blocks.size) {
+            val next = blocks[sectionEnd + 1]
+            if (next.type.isHeading && next.type.headingLevel <= level) break
+            sectionEnd++
+        }
+
+        val parentStart: Int
+        val parentEnd: Int
+        if (level == 1) {
+            parentStart = 0
+            parentEnd = blocks.lastIndex
+        } else {
+            var parentIdx = -1
+            for (k in (idx - 1) downTo 0) {
+                val candidate = blocks[k]
+                if (candidate.type.isHeading && candidate.type.headingLevel < level) {
+                    parentIdx = k
+                    break
+                }
+            }
+            if (parentIdx < 0) return blocks
+            parentStart = parentIdx + 1
+
+            var end = sectionEnd
+            while (end + 1 < blocks.size) {
+                val next = blocks[end + 1]
+                if (next.type.isHeading && next.type.headingLevel < level) break
+                end++
+            }
+            parentEnd = end
+        }
+
+        val result = blocks.toMutableList()
+        if (direction < 0) {
+            if (idx <= parentStart) return blocks
+            val prevUnitStart = findPreviousSiblingStart(blocks, idx, level, parentStart)
+                ?: return blocks
+            val moving = result.subList(idx, sectionEnd + 1).toList()
+            val preceding = result.subList(prevUnitStart, idx).toList()
+            val combined = moving + preceding
+            for (offset in combined.indices) {
+                result[prevUnitStart + offset] = combined[offset]
+            }
+            return result
+        } else {
+            if (sectionEnd >= parentEnd) return blocks
+            val nextStart = sectionEnd + 1
+            var nextEnd = nextStart
+            while (nextEnd + 1 <= parentEnd) {
+                val next = blocks[nextEnd + 1]
+                if (next.type.isHeading && next.type.headingLevel <= level) break
+                nextEnd++
+            }
+            val moving = result.subList(idx, sectionEnd + 1).toList()
+            val following = result.subList(nextStart, nextEnd + 1).toList()
+            val combined = following + moving
+            for (offset in combined.indices) {
+                result[idx + offset] = combined[offset]
+            }
+            return result
+        }
+    }
+
+    private fun findPreviousSiblingStart(
+        blocks: List<NoteBlock>,
+        idx: Int,
+        level: Int,
+        parentStart: Int
+    ): Int? {
+        if (idx <= parentStart) return null
+        if (level == 1) {
+            for (k in (idx - 1) downTo parentStart) {
+                if (blocks[k].type == ElementType.H1) return k
+            }
+            return null
+        }
+
+        // If a sibling heading of the exact same level exists between parentStart and idx,
+        // move above the nearest sibling heading section.
+        for (k in (idx - 1) downTo parentStart) {
+            if (blocks[k].type.isHeading && blocks[k].type.headingLevel == level) {
+                return k
+            }
+        }
+
+        // Otherwise we're preceded by direct children (e.g. P, F, or H3 under H1).
+        val immediatePrev = blocks[idx - 1]
+        if (!immediatePrev.type.isHeading) {
+            // Check if immediatePrev sits inside a deeper heading (e.g. H3 directly under H1 while moving H2)
+            for (k in (idx - 1) downTo parentStart) {
+                val candidate = blocks[k]
+                if (candidate.type.isHeading && candidate.type.headingLevel > level) {
+                    return k
+                }
+            }
+            return idx - 1
+        }
+        return idx - 1
+    }
+
+    private fun moveLeafBlock(
+        blocks: List<NoteBlock>,
+        idx: Int,
+        direction: Int
+    ): List<NoteBlock> {
+        val targetIdx = idx + direction
+        if (targetIdx !in blocks.indices) return blocks
+        // Never allow P or F to be placed at index 0 (root chapter must start with H1).
+        if (direction < 0 && targetIdx == 0) return blocks
+        // Never swap past the root H1 at index 0.
+        if (blocks[0].type == ElementType.H1 && targetIdx == 0) return blocks
+
+        val result = blocks.toMutableList()
+        val item = result.removeAt(idx)
+        result.add(targetIdx, item)
+        return result
     }
 }

@@ -163,19 +163,19 @@ fun FormulaEditorBottomSheet(
                 .fillMaxWidth()
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 22.dp)
+                .padding(bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         text = if (existingBlock == null) "Add Formula (F)" else "Edit Formula (F)",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineSmall,
                         color = OnSurfacePrimary
                     )
                     Text(
@@ -211,59 +211,70 @@ fun FormulaEditorBottomSheet(
                 }
             }
 
-            OutlinedTextField(
-                value = title,
-                onValueChange = { title = it },
-                label = { Text("Label (optional)") },
-                placeholder = { Text("Formula name") },
-                singleLine = true,
-                colors = minimalTextFieldColors(),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("formula_sheet_title_input")
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    text = "Label (optional)",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MutedSlate
+                )
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    placeholder = { Text("Enter formula label", color = MutedSlate) },
+                    singleLine = true,
+                    colors = minimalTextFieldColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("formula_sheet_title_input")
+                )
+            }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                FormulaQuickSymbols.forEach { sym ->
-                    Surface(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { body += sym },
-                        color = FormulaSurface,
-                        border = BorderStroke(1.dp, TertiaryMint.copy(alpha = 0.35f)),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Text(
-                            text = sym,
-                            style = FormulaCodeStyle,
-                            color = TertiaryMint,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-                        )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Formula Expression *",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = OnSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = body,
+                    onValueChange = { body = it },
+                    placeholder = { Text("Enter formula expression", color = MutedSlate) },
+                    textStyle = FormulaCodeStyle.copy(color = TertiaryMint),
+                    minLines = 2,
+                    maxLines = 5,
+                    colors = minimalTextFieldColors(),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester)
+                        .testTag("formula_sheet_body_input")
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FormulaQuickSymbols.forEach { sym ->
+                        Surface(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { body += sym },
+                            color = FormulaSurface,
+                            border = BorderStroke(1.dp, TertiaryMint.copy(alpha = 0.35f)),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = sym,
+                                style = FormulaCodeStyle,
+                                color = TertiaryMint,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            )
+                        }
                     }
                 }
             }
-
-            OutlinedTextField(
-                value = body,
-                onValueChange = { body = it },
-                label = { Text("Formula Expression *") },
-                placeholder = { Text("Enter formula expression") },
-                textStyle = FormulaCodeStyle.copy(color = TertiaryMint),
-                minLines = 2,
-                maxLines = 5,
-                colors = minimalTextFieldColors(),
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester)
-                    .testTag("formula_sheet_body_input")
-            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -312,7 +323,7 @@ fun FormulaEditorBottomSheet(
                         ),
                         shape = RoundedCornerShape(10.dp),
                         modifier = Modifier
-                            .height(44.dp)
+                            .height(42.dp)
                             .testTag("formula_sheet_save_button")
                     ) {
                         Text(if (existingBlock == null) "Add Formula" else "Save")

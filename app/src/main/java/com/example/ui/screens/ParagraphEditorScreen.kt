@@ -51,6 +51,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import shopon.openstudy.notes.R
+import com.example.domain.OutlineEngine
 import com.example.model.Subject
 import com.example.ui.components.minimalTextFieldColors
 import com.example.ui.theme.AmberFlare
@@ -101,8 +102,10 @@ fun ParagraphEditorScreen(
         chapter.blocks.indexOfFirst { it.id == id }
     } ?: -1
     val existingBlock = if (existingIndex >= 0) chapter.blocks[existingIndex] else null
-    val canMoveUp = existingIndex > 0
-    val canMoveDown = existingIndex >= 0 && existingIndex < chapter.blocks.lastIndex
+    val canMoveUp = existingBlock != null &&
+        OutlineEngine.canMoveBlock(chapter.blocks, existingBlock.id, -1)
+    val canMoveDown = existingBlock != null &&
+        OutlineEngine.canMoveBlock(chapter.blocks, existingBlock.id, 1)
 
     var body by remember(existingBlock?.id) { mutableStateOf(existingBlock?.body ?: "") }
     val focusRequester = remember { FocusRequester() }
@@ -132,19 +135,12 @@ fun ParagraphEditorScreen(
                     }
                 },
                 title = {
-                    Column {
-                        Text(
-                            text = if (existingBlock == null) "Add Paragraph (P)" else "Edit Paragraph (P)",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = OnSurfacePrimary
-                        )
-                        Text(
-                            text = "Ch. ${chapterIdx + 1} · ${chapter.title}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MutedSlate,
-                            maxLines = 1
-                        )
-                    }
+                    Text(
+                        text = "(P)",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = OnSurfacePrimary,
+                        maxLines = 1
+                    )
                 },
                 actions = {
                     if (existingBlock != null) {

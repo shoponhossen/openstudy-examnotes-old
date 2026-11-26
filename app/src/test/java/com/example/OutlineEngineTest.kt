@@ -94,4 +94,53 @@ class OutlineEngineTest {
         assertEquals(listOf("1.1"), subjectIndex[0].h1Entries.map { it.numberLabel })
         assertEquals(listOf("2.1", "2.2"), subjectIndex[1].h1Entries.map { it.numberLabel })
     }
+
+    @Test
+    fun `allowedChildren enforces strict chapter-heading-paragraph-formula hierarchy`() {
+        assertEquals(listOf(ElementType.H1), OutlineEngine.allowedChildren(null))
+        assertEquals(
+            listOf(ElementType.H2, ElementType.H3, ElementType.P, ElementType.F),
+            OutlineEngine.allowedChildren(ElementType.H1)
+        )
+        assertEquals(
+            listOf(ElementType.H3, ElementType.P, ElementType.F),
+            OutlineEngine.allowedChildren(ElementType.H2)
+        )
+        assertEquals(
+            listOf(ElementType.P, ElementType.F),
+            OutlineEngine.allowedChildren(ElementType.H3)
+        )
+        assertEquals(listOf(ElementType.F), OutlineEngine.allowedChildren(ElementType.P))
+        assertEquals(emptyList<ElementType>(), OutlineEngine.allowedChildren(ElementType.F))
+    }
+
+    @Test
+    fun `moveBlock never places P F H2 or H3 under root chapter and moves heading sections cleanly`() {
+        val h1a = NoteBlock(id = "h1a", type = ElementType.H1, title = "Conductor")
+        val p1 = NoteBlock(id = "p1", type = ElementType.P, body = "Free electrons")
+        val h2a = NoteBlock(id = "h2a", type = ElementType.H2, title = "Band")
+        val f1 = NoteBlock(id = "f1", type = ElementType.F, body = "E = 0")
+        val h1b = NoteBlock(id = "h1b", type = ElementType.H1, title = "Semiconductor")
+        val p2 = NoteBlock(id = "p2", type = ElementType.P, body = "Silicon")
+        val blocks = listOf(h1a, p1, h2a, f1, h1b, p2)
+
+        // P at index 1 cannot move up above first H1 at index 0
+        assertFalse(OutlineEngine.canMoveBlock(blocks, "p1", -1))
+        assertEquals(blocks, OutlineEngine.moveBlock(blocks, "p1", -1))
+
+        // First H1 moves down WITH its subtree, never stranding p1 at root chapter
+        val movedH1Down = OutlineEngine.moveBlock(blocks, "h1a", 1)
+        assertEquals(listOf("h1b", "p2", "h1a", "p1", "h2a", "f1"), movedH1Down.map { it.id })
+        assertEquals(ElementType.H1, movedH1Down.first().type)
+
+        // Second H1 moves up WITH its subtree
+        val movedH1Up = OutlineEngine.moveBlock(blocks, "h1b", -1)
+        assertEquals(movedH1Down, movedH1Up)
+
+        // H2 cannot move up past its parent H1 or down past its parent H1
+        assertFalse(OutlineEngine.canMoveBlock(blocks, "h2a", 1))
+        val movedH2Up = OutlineEngine.moveBlock(blocks, "h2a", -1)
+        assertEquals(listOf("h1a", "h2a", "f1", "p1", "h1b", "p2"), movedH2Up.map { it.id })
+        assertFalse(OutlineEngine.canMoveBlock(movedH2Up, "h2a", -1))
+    }
 }

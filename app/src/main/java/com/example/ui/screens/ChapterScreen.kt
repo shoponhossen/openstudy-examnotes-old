@@ -297,8 +297,8 @@ fun ChapterScreen(
                             isEditingHeading = isEditingHeading,
                             isAddMenuOpen = isAddMenuOpen,
                             isHighlighted = isHighlighted,
-                            canMoveUp = fullIdx > 0,
-                            canMoveDown = fullIdx >= 0 && fullIdx < chapter.blocks.lastIndex,
+                            canMoveUp = OutlineEngine.canMoveBlock(chapter.blocks, block.id, -1),
+                            canMoveDown = OutlineEngine.canMoveBlock(chapter.blocks, block.id, 1),
                             onToggleExpand = { onToggleExpand(block.id) },
                             onToggleAddMenu = {
                                 activeAddMenuBlockId = if (isAddMenuOpen) null else block.id
@@ -399,13 +399,14 @@ fun ChapterScreen(
     }
 
     formulaSheetRequest?.let { req ->
-        val existingIdx = req.existingBlock?.let { b ->
-            chapter.blocks.indexOfFirst { it.id == b.id }
-        } ?: -1
         FormulaEditorBottomSheet(
             existingBlock = req.existingBlock,
-            canMoveUp = existingIdx > 0,
-            canMoveDown = existingIdx >= 0 && existingIdx < chapter.blocks.lastIndex,
+            canMoveUp = req.existingBlock?.let {
+                OutlineEngine.canMoveBlock(chapter.blocks, it.id, -1)
+            } ?: false,
+            canMoveDown = req.existingBlock?.let {
+                OutlineEngine.canMoveBlock(chapter.blocks, it.id, 1)
+            } ?: false,
             onMoveUp = {
                 req.existingBlock?.let { onMoveBlock(it.id, -1) }
                 formulaSheetRequest = null
@@ -451,12 +452,7 @@ private fun HierarchicalBlockNode(
     val indentDp = (item.indentDepth * 14).dp
     val guideColor = GuideLineIndigo.copy(alpha = 0.55f)
 
-    val addOptions = when (block.type) {
-        ElementType.H1 -> listOf(ElementType.H2, ElementType.P, ElementType.F)
-        ElementType.H2 -> listOf(ElementType.H3, ElementType.P, ElementType.F)
-        ElementType.H3 -> listOf(ElementType.P, ElementType.F)
-        ElementType.P, ElementType.F -> listOf(ElementType.P, ElementType.F, ElementType.H2, ElementType.H3)
-    }
+    val addOptions = remember(block.type) { OutlineEngine.allowedChildren(block.type) }
 
     Column(
         modifier = Modifier
@@ -603,71 +599,54 @@ private fun HierarchicalBlockNode(
                     }
                 }
             } else {
-                // Formula (F) — tap opens Formula Bottom Sheet
-                Row(
+                // Formula (F) — tap opens Formula Bottom Sheet (leaf block, no children)
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(vertical = 3.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(onClick = onStartEdit)
+                        .testTag("formula_row_${block.id}"),
+                    color = FormulaSurface,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.06f))
                 ) {
-                    Surface(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable(onClick = onStartEdit)
-                            .testTag("formula_row_${block.id}"),
-                        color = FormulaSurface,
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.06f))
-                    ) {
-                        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                            if (block.title.isNotBlank()) {
-                                Text(
-                                    text = block.title,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MutedSlate,
-                                    modifier = Modifier.padding(bottom = 3.dp)
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = block.body,
-                                    style = FormulaCodeStyle,
-                                    color = TertiaryMint,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = "Copy",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MutedSlate,
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .clickable { onCopyFormula(block.body) }
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
+                    Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                        if (block.title.isNotBlank()) {
+                            Text(
+                                text = block.title,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MutedSlate,
+                                modifier = Modifier.padding(bottom = 3.dp)
+                            )
                         }
-                    }
-                    IconButton(
-                        onClick = onToggleAddMenu,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.Add,
-                            contentDescription = "Add element below formula",
-                            tint = if (isAddMenuOpen) SecondaryAmber else MutedSlate.copy(alpha = 0.7f),
-                            modifier = Modifier.size(16.dp)
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = block.body,
+                                style = FormulaCodeStyle,
+                                color = TertiaryMint,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Copy",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MutedSlate,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable { onCopyFormula(block.body) }
+                                    .padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
                     }
                 }
             }
 
-            AnimatedVisibility(visible = isAddMenuOpen) {
+            AnimatedVisibility(visible = isAddMenuOpen && addOptions.isNotEmpty()) {
                 InlineAddElementStrip(
                     options = addOptions,
                     onSelect = onInsertElement,

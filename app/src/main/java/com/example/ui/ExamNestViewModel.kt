@@ -185,6 +185,10 @@ class ExamNestViewModel(application: Application) : AndroidViewModel(application
             val anchorIdx = insertAfterBlockId?.let { anchor ->
                 currentBlocks.indexOfFirst { it.id == anchor }
             } ?: -1
+            val parentType = if (anchorIdx >= 0) currentBlocks[anchorIdx].type else null
+            if (type !in OutlineEngine.allowedChildren(parentType)) {
+                return@updateChapter chapter
+            }
             if (anchorIdx >= 0) {
                 currentBlocks.add(anchorIdx + 1, newBlock)
             } else {
@@ -222,6 +226,13 @@ class ExamNestViewModel(application: Application) : AndroidViewModel(application
                     )
                 }
             } else {
+                val anchorIdx = insertAfterBlockId?.let { anchor ->
+                    currentBlocks.indexOfFirst { it.id == anchor }
+                } ?: -1
+                val parentType = if (anchorIdx >= 0) currentBlocks[anchorIdx].type else null
+                if (type !in OutlineEngine.allowedChildren(parentType)) {
+                    return@updateChapter chapter
+                }
                 val newBlock = NoteBlock(
                     id = UUID.randomUUID().toString(),
                     type = type,
@@ -229,9 +240,6 @@ class ExamNestViewModel(application: Application) : AndroidViewModel(application
                     body = if (!type.isHeading) cleanBody else "",
                     isExpanded = true
                 )
-                val anchorIdx = insertAfterBlockId?.let { anchor ->
-                    currentBlocks.indexOfFirst { it.id == anchor }
-                } ?: -1
                 if (anchorIdx >= 0) {
                     currentBlocks.add(anchorIdx + 1, newBlock)
                 } else {
@@ -324,19 +332,16 @@ class ExamNestViewModel(application: Application) : AndroidViewModel(application
 
     fun moveBlock(subjectId: String, chapterId: String, blockId: String, direction: Int) {
         updateChapter(subjectId, chapterId) { chapter ->
-            val mutable = chapter.blocks.toMutableList()
-            val idx = mutable.indexOfFirst { it.id == blockId }
-            val targetIdx = idx + direction
-            if (idx < 0 || targetIdx !in mutable.indices) return@updateChapter chapter
-            val item = mutable.removeAt(idx)
-            mutable.add(targetIdx, item)
-            chapter.copy(blocks = mutable)
+            val moved = OutlineEngine.moveBlock(chapter.blocks, blockId, direction)
+            if (moved == chapter.blocks) return@updateChapter chapter
+            chapter.copy(blocks = moved)
         }
     }
 
     fun deleteBlock(subjectId: String, chapterId: String, blockId: String) {
         updateChapter(subjectId, chapterId) { chapter ->
-            chapter.copy(blocks = chapter.blocks.filterNot { it.id == blockId })
+            val remaining = chapter.blocks.filterNot { it.id == blockId }
+            chapter.copy(blocks = OutlineEngine.sanitizeHierarchy(remaining))
         }
     }
 
