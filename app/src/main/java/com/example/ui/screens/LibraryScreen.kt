@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -64,9 +65,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import shopon.openstudy.examnotes.R
 import com.example.model.RevisionStatus
 import com.example.model.Subject
 import com.example.model.SubjectAccent
@@ -149,11 +153,41 @@ fun LibraryScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "Subjects",
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = OnSurfacePrimary
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(42.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            color = SurfaceContainerHigh,
+                            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.08f))
+                        ) {
+                            Image(
+                                painter = painterResource(R.drawable.ic_examnest_foreground_1795703782456),
+                                contentDescription = "ExamNotes logo",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                            Text(
+                                text = "ExamNotes",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = OnSurfacePrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Open Study",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MutedSlate,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -331,7 +365,7 @@ fun LibraryScreen(
                         text = if (state.linkedFolderName != null) {
                             "Linked folder: ${state.linkedFolderName}\nAll subject JSON files are read and saved directly here and survive app uninstall."
                         } else {
-                            "Notes automatically save to Documents/ExamNest on Android 10+. Link your Documents/ExamNest folder below so reinstalling the app can read your files back immediately."
+                            "Notes automatically save to Documents/ExamNotes on Android 10+. Link your Documents/ExamNotes folder below so reinstalling the app can read your files back immediately."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = OnSurfaceVariant
@@ -588,7 +622,7 @@ private fun MinimalEmptySubjectsState(
                     color = OnSurfacePrimary
                 )
                 Text(
-                    text = "Notes save to Documents/ExamNest so they stay safe on your device.",
+                    text = "Notes save to Documents/ExamNotes so they stay safe on your device.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MutedSlate
                 )

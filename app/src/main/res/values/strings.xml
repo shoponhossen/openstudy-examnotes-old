@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Notes</string>
+    <string name="app_name">ExamNotes</string>
     <string name="offline_vault_badge">Offline Vault · Local Files</string>
     <string name="search_subjects_placeholder">Search subjects, chapters, headings…</string>
     <string name="new_subject">New Subject</string>

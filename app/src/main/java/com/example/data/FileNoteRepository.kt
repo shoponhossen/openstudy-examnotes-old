@@ -23,8 +23,8 @@ import java.io.File
 
 class FileNoteRepository(private val context: Context) {
 
-    private val prefs = context.getSharedPreferences("examnest_storage_prefs", Context.MODE_PRIVATE)
-    private val cacheDir = File(context.filesDir, "examnest_subjects").apply {
+    private val prefs = context.getSharedPreferences("examnotes_storage_prefs", Context.MODE_PRIVATE)
+    private val cacheDir = File(context.filesDir, "examnotes_subjects").apply {
         if (!exists()) mkdirs()
     }
 
@@ -70,7 +70,7 @@ class FileNoteRepository(private val context: Context) {
             // 1. Load from local mirror first
             loadFromLocalMirror().forEach { merged[it.id] = it }
 
-            // 2. Load from MediaStore Documents/ExamNest (owned files on API 29+)
+            // 2. Load from MediaStore Documents/ExamNotes (owned files on API 29+)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 loadFromMediaStoreDocuments().forEach { subject ->
                     val existing = merged[subject.id]
@@ -380,6 +380,6 @@ class FileNoteRepository(private val context: Context) {
 
     companion object {
         private const val KEY_TREE_URI = "documents_tree_uri"
-        private const val DOCS_SUBFOLDER = "ExamNest"
+        private const val DOCS_SUBFOLDER = "ExamNotes"
     }
 }

@@ -68,7 +68,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import shopon.openstudy.notes.R
+import shopon.openstudy.examnotes.R
 import com.example.domain.OutlineEngine
 import com.example.model.Chapter
 import com.example.model.ElementType

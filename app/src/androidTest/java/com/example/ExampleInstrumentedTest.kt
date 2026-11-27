@@ -5,7 +5,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
-import shopon.openstudy.notes.BuildConfig
+import shopon.openstudy.examnotes.BuildConfig
 
 /**
  * Instrumented test, which will execute on an Android device.
